@@ -891,7 +891,7 @@ RL_CFG = RslRlOnPolicyRunnerCfg(
     wandb_project="mjlab_microduck",
     experiment_name="sock_heist_6m",  # logs/rsl_rl/sock_heist_6m/
     run_name="sock_heist_6m",
-    save_interval=100,  # warm-started tug runs peaked early and fell between 250-iteration checkpoints
+    save_interval=25,  # warm-started tug runs peaked early and fell between 250-iteration checkpoints
     num_steps_per_env=24,
     max_iterations=50_000,
 )

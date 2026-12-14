@@ -1206,7 +1206,7 @@ RL_CFG = RslRlOnPolicyRunnerCfg(
     wandb_project="mjlab_microduck",
     experiment_name="tug_of_war",  # logs/rsl_rl/tug_of_war/
     run_name="tug_of_war",
-    save_interval=250,
+    save_interval=25,
     num_steps_per_env=NUM_STEPS_PER_ENV,
     max_iterations=50_000,
 )
