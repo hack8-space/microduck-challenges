@@ -22,14 +22,14 @@ class Hack8OnPolicyRunner(MicroduckOnPolicyRunner):
         if log_dir is None or not _invoked_as_train():
             return
 
-        if train_cfg.get("run_name") != "hack8-extreme-speed-v03":
+        if train_cfg.get("run_name") != "hack8-extreme-speed-v04":
             return
 
         source = os.environ.get("HACK8_WARM_START")
 
         if not source:
             raise RuntimeError(
-                "V03 requires HACK8_WARM_START"
+                "V04 requires HACK8_WARM_START"
             )
 
         path = Path(source).expanduser().resolve()

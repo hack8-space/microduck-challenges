@@ -298,7 +298,7 @@ def make_env_cfg(
 
     cfg.rewards["forward_progress"] = RewardTermCfg(
         func=forward_progress,
-        weight=0.1,
+        weight=2.0,
     )
 
     cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
@@ -815,45 +815,8 @@ def make_env_cfg(
     # HACK8 V03: sprint-specific curricula.
     del cfg.curriculum["standing_envs"]
 
-    cfg.curriculum["hack8_velocity_tracking"] = CurriculumTermCfg(
-        func=microduck_mdp.reward_weight,
-        params={
-            "reward_name": "track_linear_velocity",
-            "weight_stages": [
-                {"step": 0, "weight": knobs["forward_reward"]},
-                {"step": 500 * 24, "weight": 4.0},
-                {"step": 1000 * 24, "weight": 2.0},
-            ],
-        },
-    )
 
-    cfg.curriculum["hack8_forward_progress"] = CurriculumTermCfg(
-        func=microduck_mdp.reward_weight,
-        params={
-            "reward_name": "forward_progress",
-            "weight_stages": [
-                {"step": 0, "weight": 0.1},
-                {"step": 100 * 24, "weight": 2.0},
-                {"step": 250 * 24, "weight": 5.0},
-                {"step": 500 * 24, "weight": 8.0},
-                {"step": 1000 * 24, "weight": 12.0},
-                {"step": 1500 * 24, "weight": 15.0},
-            ],
-        },
-    )
 
-    cfg.curriculum["hack8_air_time"] = CurriculumTermCfg(
-        func=microduck_mdp.reward_weight,
-        params={
-            "reward_name": "air_time",
-            "weight_stages": [
-                {"step": 0, "weight": knobs["step_reward"]},
-                {"step": 500 * 24, "weight": 4.0},
-                {"step": 1000 * 24, "weight": 3.0},
-                {"step": 1500 * 24, "weight": 2.0},
-            ],
-        },
-    )
 
     # Disable default curriculum
     del cfg.curriculum["terrain_levels"]
