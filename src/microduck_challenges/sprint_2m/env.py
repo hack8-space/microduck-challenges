@@ -839,6 +839,66 @@ def make_env_cfg(
         },
     )
 
+
+    # HACK8 V05 - Sprint fine-tuning.
+    from .hack8_speed import sprint_velocity_tracking
+
+    cfg.rewards["track_linear_velocity"].func = (
+        sprint_velocity_tracking
+    )
+
+    # Discourage commanding joints beyond mechanical stops.
+    cfg.rewards["action_over_limit"] = RewardTermCfg(
+        func=microduck_mdp.action_over_limit_penalty,
+        weight=-0.5,
+        params={
+            "action_name": "joint_pos",
+            "overshoot": 0.3,
+        },
+    )
+
+    # Preserve the final V04 curriculum settings.
+    cfg.rewards["action_rate_l2"].weight = -1.0
+    cfg.rewards["head_pose_bias"].weight = 3.0
+
+    cfg.curriculum.pop("action_rate_weight", None)
+    cfg.curriculum.pop("head_pose_bias_weight", None)
+
+    if ENABLE_COM_RANDOMIZATION:
+        cfg.events["randomize_com"].params["ranges"] = (
+            -0.015, 0.015
+        )
+        cfg.curriculum.pop("com_range", None)
+
+    if ENABLE_HEAD_COM_RANDOMIZATION:
+        cfg.events["randomize_head_com"].params["ranges"] = (
+            -0.010, 0.010
+        )
+        cfg.curriculum.pop("head_com_range", None)
+
+    # Gradually increase the incentive for forward speed.
+    cfg.rewards["forward_progress"].weight = 2.0
+
+    cfg.curriculum["hack8_forward_progress_weight"] = (
+        CurriculumTermCfg(
+            func=microduck_mdp.reward_weight,
+            params={
+                "reward_name": "forward_progress",
+                "weight_stages": [
+                    {"step": 0, "weight": 2.0},
+                    {
+                        "step": 500 * NUM_STEPS_PER_ENV,
+                        "weight": 4.0,
+                    },
+                    {
+                        "step": 1000 * NUM_STEPS_PER_ENV,
+                        "weight": 6.0,
+                    },
+                ],
+            },
+        )
+    )
+
     return cfg
 
 
@@ -865,7 +925,7 @@ RL_CFG = RslRlOnPolicyRunnerCfg(
         entropy_coef=0.01,
         num_learning_epochs=5,
         num_mini_batches=4,
-        learning_rate=2.5e-4,
+        learning_rate=1.0e-4,
         schedule="fixed",
         gamma=0.99,
         lam=0.95,
