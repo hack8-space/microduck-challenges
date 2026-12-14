@@ -10,10 +10,10 @@ max_iterations = 5000
 seed           = 1
 
 [params.forward_reward]
-label = "Maximum forward progress"
-value = 10.0
-min   = 1.0
-max   = 20.0
+label = "Initial velocity tracking"
+value = 5.0
+min   = 0.5
+max   = 5.0
 
 [params.upright_reward]
 label = "Stay upright"
@@ -22,7 +22,7 @@ min   = 0.5
 max   = 5.0
 
 [params.step_reward]
-label = "Lift your feet"
-value = 1.0
+label = "Initial air time"
+value = 5.03619909502262
 min   = 0.0
 max   = 6.0

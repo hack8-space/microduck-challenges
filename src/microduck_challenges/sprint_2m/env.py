@@ -291,20 +291,16 @@ def make_env_cfg(
     cfg.rewards["angular_momentum"].weight = -0.02
 
     # Velocity tracking rewards
-    # HACK8 Extreme Speed V02
-    from .hack8_progress import forward_progress, lateral_deviation
+    cfg.rewards["track_linear_velocity"].weight = knobs["forward_reward"]
 
-    cfg.rewards["track_linear_velocity"].weight = 0.0
+    # HACK8 V03: gradual sprint fine-tuning.
+    from .hack8_progress import forward_progress
 
     cfg.rewards["forward_progress"] = RewardTermCfg(
         func=forward_progress,
-        weight=knobs["forward_reward"],
+        weight=0.1,
     )
 
-    cfg.rewards["lateral_deviation"] = RewardTermCfg(
-        func=lateral_deviation,
-        weight=-2.0,
-    )
     cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
     cfg.rewards["track_angular_velocity"].weight = 2.0
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
@@ -620,7 +616,7 @@ def make_env_cfg(
     # standup/ground_pick envs mutate commands["twist"] in place, zeroing ranges)
     command: UniformVelocityCommandCfg = deepcopy(cfg.commands["twist"])
     cfg.commands["twist"] = command
-    command.rel_standing_envs = 0.02  # small but non-zero from the start, ramped up by curriculum
+    command.rel_standing_envs = 0.0  # small but non-zero from the start, ramped up by curriculum
     command.rel_heading_envs = 0.0
     # The ranges are the Arena event's own (arena/events/sprint-2m.toml):
     # straight ahead, the event's sweep of commanded speeds, never sideways or
@@ -729,6 +725,11 @@ def make_env_cfg(
             "reward_name": "action_rate_l2",
             "weight_stages": [
                 {"step": 0, "weight": -0.1},
+                {"step": 500 * NUM_STEPS_PER_ENV, "weight": -0.2},
+                {"step": 750 * NUM_STEPS_PER_ENV, "weight": -0.4},
+                {"step": 1000 * NUM_STEPS_PER_ENV, "weight": -0.6},
+                {"step": 1250 * NUM_STEPS_PER_ENV, "weight": -0.8},
+                {"step": 1500 * NUM_STEPS_PER_ENV, "weight": -1.0},
             ],
         },
     )
@@ -810,6 +811,50 @@ def make_env_cfg(
             },
         )
 
+
+    # HACK8 V03: sprint-specific curricula.
+    del cfg.curriculum["standing_envs"]
+
+    cfg.curriculum["hack8_velocity_tracking"] = CurriculumTermCfg(
+        func=microduck_mdp.reward_weight,
+        params={
+            "reward_name": "track_linear_velocity",
+            "weight_stages": [
+                {"step": 0, "weight": knobs["forward_reward"]},
+                {"step": 500 * 24, "weight": 4.0},
+                {"step": 1000 * 24, "weight": 2.0},
+            ],
+        },
+    )
+
+    cfg.curriculum["hack8_forward_progress"] = CurriculumTermCfg(
+        func=microduck_mdp.reward_weight,
+        params={
+            "reward_name": "forward_progress",
+            "weight_stages": [
+                {"step": 0, "weight": 0.1},
+                {"step": 100 * 24, "weight": 2.0},
+                {"step": 250 * 24, "weight": 5.0},
+                {"step": 500 * 24, "weight": 8.0},
+                {"step": 1000 * 24, "weight": 12.0},
+                {"step": 1500 * 24, "weight": 15.0},
+            ],
+        },
+    )
+
+    cfg.curriculum["hack8_air_time"] = CurriculumTermCfg(
+        func=microduck_mdp.reward_weight,
+        params={
+            "reward_name": "air_time",
+            "weight_stages": [
+                {"step": 0, "weight": knobs["step_reward"]},
+                {"step": 500 * 24, "weight": 4.0},
+                {"step": 1000 * 24, "weight": 3.0},
+                {"step": 1500 * 24, "weight": 2.0},
+            ],
+        },
+    )
+
     # Disable default curriculum
     del cfg.curriculum["terrain_levels"]
     del cfg.curriculum["command_vel"]
@@ -857,8 +902,8 @@ RL_CFG = RslRlOnPolicyRunnerCfg(
         entropy_coef=0.01,
         num_learning_epochs=5,
         num_mini_batches=4,
-        learning_rate=1.0e-3,
-        schedule="adaptive",
+        learning_rate=2.5e-4,
+        schedule="fixed",
         gamma=0.99,
         lam=0.95,
         desired_kl=0.01,
