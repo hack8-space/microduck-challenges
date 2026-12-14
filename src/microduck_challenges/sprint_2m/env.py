@@ -284,8 +284,8 @@ def make_env_cfg(
     # not by an explicit stillness/no-stepping term.
     cfg.rewards["air_time"].weight = knobs["step_reward"]
     cfg.rewards["air_time"].params["command_threshold"] = 0.01
-    cfg.rewards["air_time"].params["threshold_min"] = 0.125
-    cfg.rewards["air_time"].params["threshold_max"] = 0.300
+    cfg.rewards["air_time"].params["threshold_min"] = 0.090
+    cfg.rewards["air_time"].params["threshold_max"] = 0.265
 
     cfg.rewards["body_ang_vel"].weight = -0.05
     cfg.rewards["angular_momentum"].weight = -0.02
@@ -876,28 +876,9 @@ def make_env_cfg(
         )
         cfg.curriculum.pop("head_com_range", None)
 
-    # Gradually increase the incentive for forward speed.
-    cfg.rewards["forward_progress"].weight = 2.0
 
-    cfg.curriculum["hack8_forward_progress_weight"] = (
-        CurriculumTermCfg(
-            func=microduck_mdp.reward_weight,
-            params={
-                "reward_name": "forward_progress",
-                "weight_stages": [
-                    {"step": 0, "weight": 2.0},
-                    {
-                        "step": 500 * NUM_STEPS_PER_ENV,
-                        "weight": 4.0,
-                    },
-                    {
-                        "step": 1000 * NUM_STEPS_PER_ENV,
-                        "weight": 6.0,
-                    },
-                ],
-            },
-        )
-    )
+    # HACK8 V06: preserve final V05 speed incentive.
+    cfg.rewards["forward_progress"].weight = 6.0
 
     return cfg
 
