@@ -291,7 +291,20 @@ def make_env_cfg(
     cfg.rewards["angular_momentum"].weight = -0.02
 
     # Velocity tracking rewards
-    cfg.rewards["track_linear_velocity"].weight = knobs["forward_reward"]
+    # HACK8 Extreme Speed V02
+    from .hack8_progress import forward_progress, lateral_deviation
+
+    cfg.rewards["track_linear_velocity"].weight = 0.0
+
+    cfg.rewards["forward_progress"] = RewardTermCfg(
+        func=forward_progress,
+        weight=knobs["forward_reward"],
+    )
+
+    cfg.rewards["lateral_deviation"] = RewardTermCfg(
+        func=lateral_deviation,
+        weight=-2.0,
+    )
     cfg.rewards["track_linear_velocity"].params["std"] = math.sqrt(0.1)
     cfg.rewards["track_angular_velocity"].weight = 2.0
     cfg.rewards["track_angular_velocity"].params["std"] = math.sqrt(0.5)
@@ -716,11 +729,6 @@ def make_env_cfg(
             "reward_name": "action_rate_l2",
             "weight_stages": [
                 {"step": 0, "weight": -0.1},
-                {"step": 500 * NUM_STEPS_PER_ENV, "weight": -0.2},
-                {"step": 750 * NUM_STEPS_PER_ENV, "weight": -0.4},
-                {"step": 1000 * NUM_STEPS_PER_ENV, "weight": -0.6},
-                {"step": 1250 * NUM_STEPS_PER_ENV, "weight": -0.8},
-                {"step": 1500 * NUM_STEPS_PER_ENV, "weight": -1.0},
             ],
         },
     )
@@ -860,7 +868,7 @@ RL_CFG = RslRlOnPolicyRunnerCfg(
     wandb_project="mjlab_microduck",
     experiment_name="sprint_2m",  # logs/rsl_rl/sprint_2m/
     run_name="sprint_2m",
-    save_interval=25,
+    save_interval=100,
     num_steps_per_env=24,
     max_iterations=50_000,
 )
